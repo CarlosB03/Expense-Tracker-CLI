@@ -134,46 +134,61 @@ program.command('summary')
   .description('Gives total expenses, optionally filtered by month')
   .option('-m, --month <number>', 'Gives total for a specified month (1-12)')
   .action((options) => {
+    // Array to hold all expense objects from the CSV file
     const expenses = [];
+    // Variable to keep track of the total expense amount
     let total = 0;
 
-    // Array of month names for display
+    // Array of month names, used to display the month name instead of the number
     const monthNames = [
       '', 'January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December'
     ];
 
+    // Read the CSV file as a stream and parse each row into an object
     fs.createReadStream(FILE_PATH)
       .pipe(csv())
       .on('data', (data) => {
+        // Add each parsed row to the expenses array
         expenses.push(data);
       })
       .on('end', () => {
+        // Start with all expenses
         let filtered = expenses;
+        // Label to append to output, will show month if filtering
         let monthLabel = '';
 
+        // If user provided a month option, filter expenses for that month
         if (options.month) {
-          const monthNum = parseInt(options.month, 10);
-          const monthName = monthNames[monthNum] || `Month ${monthNum}`;
+          const monthNum = parseInt(options.month, 10); // Convert month argument to number
+          const monthName = monthNames[monthNum] || `Month ${monthNum}`; // Get month name for display
+
+          // Filter expenses: only keep ones matching the month
           filtered = expenses.filter(e => {
+            // e.Date is in format "8/23/2025" => split into ["8", "23", "2025"]
+            // [month] destructures the first element (month) from the array
             const [month] = e.Date.split('/');
-            return parseInt(month, 10) === monthNum;
+            return parseInt(month, 10) === monthNum; // Compare as numbers
           });
 
+          // Update label for output
           monthLabel = ` for ${monthName}`;
         }
 
+        // If no expenses found after filtering, print message and exit
         if (filtered.length === 0) {
           console.log(`No expenses found${monthLabel}.`);
           return;
         }
 
-        // Sum amounts
+        // Sum all amounts in filtered expenses
         filtered.forEach(e => {
+          // Convert Amount from string to number; fallback to 0 if invalid
           const amount = parseFloat(e.Amount) || 0;
           total += amount;
         });
 
+        // Print total expense, including month label if filtering
         console.log(`Total expenses${monthLabel}: $${total.toFixed(2)}`);
       });
   });
